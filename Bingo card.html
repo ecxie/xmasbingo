@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingo card</title>
+<meta name="claude:search" content="An interactive bingo card. Tap squares to stamp them with a coloured ink dauber; lines and full houses are spotted automatically. Deal a family Christmas card, random 75-ball number cards, general Christmas or meeting cards, or type your own list of words. White card with blue print on a bright yellow page. Also known as bingo ticket, bingo marker or buzzword bingo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd02e,#16235f);--ink:light-dark(#14205a,#fff);--blue:#1c39b5;--panel:light-dark(#fff1b8,#22327c);--dab:#f0308a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1000px;margin:auto;padding:24px 16px 40px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+#left{width:100%;max-width:560px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:14px}
+h1{font-size:clamp(32px,7vw,44px)}
+#status{margin:0;font-weight:500;text-align:right}
+#card{background:var(--blue);border-radius:16px;padding:10px;box-shadow:0 8px 0 light-dark(#d69d00,#0b1338)}
+#heads,#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#heads span{text-align:center;color:#fff;font:400 clamp(30px,8vw,46px)/1.25 "Lilita One",Rubik,sans-serif}
+#grid button{aspect-ratio:1;border:0;border-radius:6px;background:#fff;color:#14205a;padding:3px;position:relative;isolation:isolate;display:grid;place-items:center;text-align:center;font-weight:700;font-size:clamp(24px,6.4vw,36px);line-height:1.1;overflow:hidden;touch-action:manipulation}
+#grid.words button{font-size:clamp(13px,2.6vw,15px);font-weight:500;overflow-wrap:break-word;hyphens:auto}
+#grid.words button{aspect-ratio:auto;min-height:clamp(62px,15vw,104px);padding:5px 4px;line-height:1.18}
+#grid button span{max-width:100%}
+#grid button::before{content:"";position:absolute;z-index:-1;inset:0;margin:auto;width:86%;aspect-ratio:1;border-radius:48% 52% 50% 50%/52% 49% 51% 48%;background:radial-gradient(circle at 45% 42%,color-mix(in srgb,var(--dab) 50%,#fff) 0 52%,color-mix(in srgb,var(--dab) 72%,#fff) 68%);transform:scale(0) rotate(var(--r));transition:transform .16s cubic-bezier(.3,1.5,.6,1)}
+#grid button[aria-pressed=true]::before{transform:rotate(var(--r))}
+#grid button.win{background:#ffe685}
+#grid button:focus-visible{outline-color:#14205a;outline-offset:-4px}
+@media(max-width:480px){main{padding-inline:8px}#card{padding:5px}#heads,#grid{gap:3px}#grid.words button{padding:4px 1px;font-size:12px;letter-spacing:-.015em}}
+@media(hover:hover){#grid button:hover{background:#e8edff}#grid button.win:hover{background:#ffdc55}}
+#tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.b{min-height:46px;padding:8px 18px;border:2px solid var(--ink);border-radius:23px;background:transparent;font-weight:500}
+.b.main{background:var(--ink);color:var(--bg)}
+.b:disabled{opacity:.45;cursor:default}
+</style>
+<main>
+<section id="left">
+  <header><h1>Bingo card</h1><p id="status" role="status"></p></header>
+  <div id="card">
+    <div id="heads" aria-hidden="true"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div>
+    <div id="grid" role="group" aria-label="Bingo squares"></div>
+  </div>
+  <div id="tools">
+    <button class="b main" id="deal">New card</button>
+    <button class="b" id="undo">Undo</button>
+    <button class="b" id="clear">Clear marks</button>
+  </div>
+</section>
+<style>
+#side{width:100%;max-width:560px;margin:auto;background:var(--panel);border-radius:16px;padding:20px;display:grid;gap:18px;align-content:start}
+h2{font-size:24px}
+label,legend{display:block;font-weight:500;margin-bottom:6px;padding:0}
+select,textarea{width:100%;font-size:16px;border:2px solid var(--ink);border-radius:10px;background:light-dark(#fff,#16235f);padding:10px 12px;min-height:46px}
+textarea{height:220px;resize:vertical;display:block}
+#own{display:grid;gap:12px}#own[hidden]{display:none}
+#count{margin:0}
+fieldset{border:0;margin:0;padding:0}
+#dabs{display:flex;gap:10px}
+#dabs input{appearance:none;width:44px;height:44px;margin:0;border-radius:50%;background:var(--c);border:4px solid var(--panel);box-shadow:0 0 0 2px transparent;cursor:pointer}
+#dabs input:checked{box-shadow:0 0 0 3px var(--ink)}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0}
+.tick input{width:22px;height:22px;accent-color:var(--blue);margin:0}
+@media(min-width:900px){main{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:40px;padding-top:36px}#side{align-self:start;margin-top:62px}}
+</style>
+<section id="side">
+  <h2>Set up your card</h2>
+  <div><label for="kind">What’s on it</label>
+    <select id="kind"><option value="fam">Family Christmas</option><option value="num">Numbers 1 to 75</option><option value="xmas">Christmas Day</option><option value="meet">Work meeting</option><option value="own">My own words</option></select></div>
+  <div id="own">
+    <div><label for="list">Your words, one per line</label><textarea id="list" aria-describedby="count"></textarea></div>
+    <p id="count"></p>
+    <button class="b main" id="use">Make card from my words</button>
+  </div>
+  <label class="tick"><input type="checkbox" id="free"> Free square in the middle</label>
+  <fieldset><legend>Dauber ink</legend><div id="dabs"></div></fieldset>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='bingo-card-v1';
+const SETS={
+fam:`Grandad interrupts a story to tell you about himself
+Grandad calls a female member of the Labour party a witch
+Dad locks Dash outside
+Dash steals food
+Emily and Dad argue about how to discipline Dash
+Mum gets ill
+George disappears to his room for 45 minutes
+Grandad complains about Andy Burnham
+C&B finish the nice wine and Mum gets upset she didn't get a glass
+Mum/Fran get mad about the wrappers in the chocolate tub
+Christmas lunch served after 5pm
+No presents opened until 9pm
+Dad shouts at you if you go in the kitchen
+Trans people mentioned
+Immi\u00adgration mentioned
+Colin still not told Grandad about his job
+Comment about Emily eating meat
+Mum disappears for 30 minutes
+Mum and Dad argue whilst cooking
+Heating allowance mentioned
+Grandad mentions how badly our generation have it whilst mentioning he has maxed out his ISA
+Dad accused of not being grateful for his Christmas present from Grandad
+Emily's divorce described as a great tragedy by Grandad
+Fran tucks Dash in with a blanket
+"THAT BLOODY DOG"
+James and Fran turn up late
+Colin and Bridget turn up late
+Fight over the bacon on the turkey
+Bridget mentions how she hates sprouts
+Emily drinks the last Trip
+Emily, Fran and Mum have a G&T at the same time
+James buys Grandad boujie gluten free food
+Mum says her favourite cheese is cottage cheese
+Dad avoids Grandad by staying in the kitchen
+Wedding planning mentioned
+James, George and Dad talk about football whilst Emily and Mum glaze over
+Dash barks at Grandad
+Grandad calls Dash "Dasher"
+Grandad asks Fran if she's played piano recently
+Fran tells James she's freezing cold
+Living room reaches a million degrees
+Someone argues with Dad about the heating
+James makes a coffee immediately on arrival
+Grandad finishes his dinner first
+George says he's tired`.split('\n'),
+xmas:['Cracker joke','Paper hat','Someone naps','Burnt sprouts','Socks as a gift','No AA cells left','Board game row','Pigs in blankets','Too many roasties','Mince pie','Film repeat','Gravy spill','Late guest','Matching pyjamas','Tree lights fail','Video call','Turkey is dry','Lost sticky tape','Gift receipt','Second pudding','Quality Street','Festive jumper','Carols playing','Bin bag of paper','Walk after lunch','Cheese board','Bucks Fizz','Pet steals food','Charades','“Is it snowing?”'],
+meet:['You’re on mute','Circle back','Dog barks','Quick win','Can you see my screen?','Let’s park that','Frozen face','Touch base','Late joiner','Runs over time','Next slide','Deep dive','Low-hanging fruit','Take it offline','Hard stop','Echo','Any questions?','Awkward silence','Door goes','Tea break','Wrong link','Action points','No agenda','Going forward','Two people talk','Sorry, go ahead','Camera off','Move the needle','Could be an email','Who’s taking notes?']};
+const INKS=[['Pink','#f0308a'],['Green','#12a05c'],['Orange','#ff7a00'],['Purple','#8b3fe0']];
+const LINES=[];
+for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j),[0,1,2,3,4].map(j=>j*5+i))}
+LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const words=()=>[...new Set(S.list.split('\n').map(w=>w.trim()).filter(Boolean))];
+const need=()=>S.free?24:25;
+let S={kind:'fam',cardKind:'fam',free:true,ink:0,list:'',cells:[],marks:[],past:[]};
+
+const makeCells=kind=>{
+  let c;
+  if(kind==='num'){
+    const cols=[0,1,2,3,4].map(k=>shuffle(Array.from({length:15},(_,i)=>k*15+i+1)).slice(0,5));
+    c=Array.from({length:25},(_,i)=>String(cols[i%5][Math.floor(i/5)]));
+  }else{
+    c=shuffle(kind==='own'?words():SETS[kind]).slice(0,need());
+    if(S.free)c.splice(12,0,'');
+  }
+  if(S.free)c[12]='FREE';
+  return c;
+};
+const remember=()=>{S.past.push({cells:S.cells,marks:S.marks,cardKind:S.cardKind,kind:S.kind,free:S.free});S.past=S.past.slice(-60)};
+const deal=()=>{
+  if(S.kind==='own'&&words().length<need())return;
+  if(S.cells.length)remember();
+  S.cells=makeCells(S.kind);S.cardKind=S.kind;
+  S.marks=S.cells.map((_,i)=>S.free&&i===12);
+  draw();
+};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+$('grid').innerHTML=Array.from({length:25},(_,i)=>`<button data-i="${i}" style="--r:${(i*67)%360}deg"><span></span></button>`).join('');
+$('dabs').innerHTML=INKS.map(([n,c],i)=>`<input type="radio" name="ink" id="ink${i}" value="${i}" aria-label="${n}" style="--c:${c}">`).join('');
+const sq=[...$('grid').children];
+
+const draw=()=>{
+  const won=LINES.filter(l=>l.every(i=>S.marks[i])), hit=new Set(won.flat());
+  $('grid').className=S.cardKind==='num'?'':'words';
+  sq.forEach((b,i)=>{b.firstChild.textContent=S.cells[i];b.setAttribute('aria-pressed',!!S.marks[i]);b.classList.toggle('win',hit.has(i));
+    b.firstChild.style.fontSize=S.cells[i]==='FREE'?'clamp(16px,4vw,22px)':''});
+  const n=S.marks.filter(Boolean).length;
+  const best=Math.min(...LINES.map(l=>l.filter(i=>!S.marks[i]).length));
+  $('status').textContent=n===25?'Full house! Every square marked':won.length?`Bingo! ${won.length} ${won.length>1?'lines':'line'}`:best===1?'One square to go!':`${best} squares from a line`;
+  $('undo').disabled=!S.past.length;
+  $('clear').disabled=n<=(S.cells[12]==='FREE'?1:0);
+  $('kind').value=S.kind;$('free').checked=S.free;$('ink'+S.ink).checked=true;
+  document.documentElement.style.setProperty('--dab',INKS[S.ink][1]);
+  $('own').hidden=S.kind!=='own';
+  if($('list').value!==S.list)$('list').value=S.list;
+  const w=words().length, short=need()-w;
+  $('count').textContent=short>0?`${w} of ${need()} words. Add ${short} more.`:`${w} words. ${w>need()?'Each card picks '+need()+' at random.':'Ready to go.'}`;
+  $('use').disabled=short>0;
+  $('deal').disabled=S.kind==='own'&&short>0;
+  save();
+};
+
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(S.cells[i]==='FREE'&&i===12)return;
+  remember();S.marks=S.marks.map((m,k)=>k===i?!m:m);draw();
+});
+$('grid').addEventListener('keydown',e=>{
+  const i=sq.indexOf(document.activeElement),d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-5,ArrowDown:5}[e.key];
+  if(i<0||!d)return;e.preventDefault();
+  if(Math.abs(d)===1&&Math.floor((i+d)/5)!==Math.floor(i/5))return;
+  sq[i+d]?.focus();
+});
+$('deal').onclick=deal;$('use').onclick=deal;
+$('undo').onclick=()=>{const p=S.past.pop();if(p){Object.assign(S,p);draw()}};
+$('clear').onclick=()=>{remember();S.marks=S.cells.map((c,i)=>i===12&&c==='FREE');draw()};
+$('kind').onchange=e=>{const k=e.target.value;if(k==='own'){S.kind=k;draw();$('list').focus()}else{remember();S.past.length&&(S.kind=k);S.cells=makeCells(k);S.cardKind=k;S.marks=S.cells.map((_,i)=>S.free&&i===12);draw()}};
+$('free').onchange=e=>{
+  if(S.cardKind==='own'&&words().length<(e.target.checked?24:25)){S.kind='own';S.free=e.target.checked;draw();return}
+  remember();S.free=e.target.checked;S.cells=[...S.cells];S.marks=[...S.marks];
+  if(S.free){S.cells[12]='FREE';S.marks[12]=true}
+  else{const pool=S.cardKind==='num'?Array.from({length:15},(_,i)=>String(31+i)):S.cardKind==='own'?words():SETS[S.cardKind];
+    S.cells[12]=shuffle(pool.filter(w=>!S.cells.includes(w)))[0]||'';S.marks[12]=false}
+  draw();
+};
+$('list').oninput=e=>{S.list=e.target.value;draw()};
+$('dabs').onchange=e=>{S.ink=+e.target.value;draw()};
+
+const start=d=>{
+  let old=d&&d.cells?d:null;
+  if(!old)try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(old&&old.cells?.length===25)Object.assign(S,old);
+  // cards saved before the family list existed move to it once; Undo brings the old card back
+  if(S.v===2&&S.cells.length)draw();else{S.v=2;S.kind='fam';deal()}
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
